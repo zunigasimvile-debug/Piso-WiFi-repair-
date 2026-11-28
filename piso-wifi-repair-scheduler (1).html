@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VendoFix — Piso WiFi Repair Scheduling</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273449; --line:#334155;
+    --txt:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#0ea5e9;
+    --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --purple:#a78bfa;
+    --radius:14px; --shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(180deg,#0b1220 0%,#0f172a 100%);
+    color:var(--txt);min-height:100vh;line-height:1.5;
+  }
+  a{color:var(--accent)}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 16px 80px}
+  /* Header */
+  header.top{
+    position:sticky;top:0;z-index:30;background:rgba(15,23,42,.85);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem}
+  .logo .dot{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--purple));
+    display:grid;place-items:center;font-size:1.1rem;color:#08121f}
+  .logo small{display:block;font-weight:500;color:var(--muted);font-size:.72rem;letter-spacing:.04em}
+  .top-spacer{flex:1}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:600;font-size:.9rem}
+  .seg button.active{background:var(--accent2);color:#fff}
+  .badge-admin{font-size:.7rem;background:var(--amber);color:#1a1206;padding:3px 8px;border-radius:20px;font-weight:700}
+
+  /* Hero / pricing */
+  .hero{background:radial-gradient(1200px 300px at 80% -100%,rgba(56,189,248,.18),transparent),var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:18px;box-shadow:var(--shadow)}
+  .hero h1{margin:0 0 6px;font-size:clamp(1.5rem,4vw,2.2rem)}
+  .hero p{margin:0;color:var(--muted);max-width:640px}
+  .price-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
+  .price-card{flex:1;min-width:160px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .price-card .lbl{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+  .price-card .val{font-size:1.6rem;font-weight:800;margin-top:4px}
+  .price-card.base .val{color:var(--accent)}
+  .price-card .sub{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+  /* Cards / panels */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 14px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+  .card h3{margin:18px 0 10px;font-size:.98rem;color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+
+  /* Form */
+  label{display:block;font-size:.82rem;color:var(--muted);margin:10px 0 5px;font-weight:600}
+  input,select,textarea{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    padding:11px 12px;border-radius:10px;font-size:.95rem;font-family:inherit;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
+  textarea{resize:vertical;min-height:88px}
+  .req{color:var(--red)}
+  .hint{font-size:.75rem;color:var(--muted);margin-top:5px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media(max-width:720px){.row3{grid-template-columns:1fr}}
+  .checkbox{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);
+    padding:10px 12px;border-radius:10px;cursor:pointer}
+  .checkbox input{width:auto;margin-top:3px}
+  .checkbox .t{font-size:.86rem}
+  .checkbox .t b{display:block;color:var(--txt)}
+  .checkbox .t small{color:var(--muted)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
+    padding:12px 18px;border-radius:10px;font-weight:700;font-size:.95rem;font-family:inherit;transition:.15s}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06121d}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn-danger{background:var(--red);color:#fff}
+  .btn-sm{padding:7px 11px;font-size:.82rem;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+  /* Summary */
+  .summary{background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:14px}
+  .summary .line{display:flex;justify-content:space-between;padding:5px 0;font-size:.92rem}
+  .summary .line.muted{color:var(--muted)}
+  .summary .total{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;font-size:1.05rem;color:var(--accent)}
+
+  /* Toast */
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;
+    background:#06251a;border:1px solid var(--green);color:#d1fae5;padding:12px 18px;border-radius:12px;
+    box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;font-weight:600}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  #toast.err{background:#2a0c0c;border-color:var(--red);color:#fee2e2}
+
+  /* Receipt modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(2,6,16,.7);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;color:#111;border-radius:14px;max-width:480px;width:100%;max-height:92vh;overflow:auto}
+  .modal-head{padding:16px 18px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border-radius:14px 14px 0 0}
+  .modal-head h3{margin:0;font-size:1.05rem}
+  .modal-head button{background:#ef4444;color:#fff;border:0;width:30px;height:30px;border-radius:8px;cursor:pointer;font-weight:700}
+  .receipt{padding:18px;font-size:.9rem}
+  .receipt .rhead{text-align:center;border-bottom:2px dashed #111;padding-bottom:10px;margin-bottom:10px}
+  .receipt .rhead b{font-size:1.2rem;display:block}
+  .receipt .rline{display:flex;justify-content:space-between;padding:3px 0}
+  .receipt .rline.muted{color:#555}
+  .receipt .rtotal{border-top:2px dashed #111;margin-top:8px;padding-top:8px;font-weight:800;font-size:1.1rem}
+  .receipt .rbar{background:#f1f5f9;border:1px dashed #94a3b8;border-radius:8px;padding:10px;margin:10px 0;font-family:monospace;font-size:1rem;text-align:center;letter-spacing:2px;font-weight:700}
+  .receipt .note{font-size:.78rem;color:#555;margin-top:8px;text-align:center}
+
+  /* Tables */
+  .table-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .table-tools input,.table-tools select{width:auto;min-width:140px}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;min-width:760px}
+  th,td{padding:11px 12px;text-align:left;font-size:.86rem;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);color:var(--muted);font-weight:600;text-transform:uppercase;font-size:.72rem;letter-spacing:.05em;position:sticky;top:0}
+  tr:hover td{background:rgba(56,189,248,.05)}
+  td .ref{font-family:monospace;font-weight:700;color:var(--accent)}
+  td .sub{color:var(--muted);font-size:.76rem;margin-top:2px}
+
+  /* Status pills */
+  .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:700;white-space:nowrap}
+  .p-pending{background:#3b2f12;color:#fde68a}
+  .p-confirmed{background:#1e3a5f;color:#bfdbfe}
+  .p-scheduled{background:#2a1f4d;color:#ddd6fe}
+  .p-repair{background:#1f4034;color:#bbf7d0}
+  .p-done{background:#14532d;color:#bbf7c8}
+  .p-cancel{background:#3f1d1d;color:#fecaca}
+  .pay-unpaid{background:#3f1d1d;color:#fecaca}
+  .pay-partial{background:#3b2f12;color:#fde68a}
+  .pay-paid{background:#14532d;color:#bbf7c8}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat .lbl{color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+  .stat .val{font-size:1.6rem;font-weight:800;margin-top:4px}
+  .stat .delta{font-size:.74rem;color:var(--muted)}
+
+  /* Empty state */
+  .empty{text-align:center;padding:40px 16px;color:var(--muted)}
+  .empty .big{font-size:2.4rem;margin-bottom:6px}
+
+  /* Manage modal (admin edit) */
+  .field{margin-bottom:12px}
+  .field label{margin:0 0 5px}
+  .step-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+  .step-list button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:.8rem}
+  .step-list button.active{background:var(--accent2);color:#fff;border-color:transparent}
+
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+  details summary{cursor:pointer;font-weight:600;color:var(--muted)}
+  details[open] summary{margin-bottom:8px}
+
+  .foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:24px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="logo">
+      <div class="dot">🛠️</div>
+      <div>VendoFix <small>Piso WiFi Repair Scheduler</small></div>
+    </div>
+    <div class="top-spacer"></div>
+    <div class="seg" id="viewSwitch">
+      <button data-view="book" class="active">Book Repair</button>
+      <button data-view="track">Track Booking</button>
+      <button data-view="admin">Admin</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== BOOK VIEW ===== -->
+  <section id="view-book">
+    <div class="hero">
+      <h1>Book your Piso WiFi vendo repair</h1>
+      <p>Tell us what's wrong with your machine and pick a schedule. Our technician confirms by text or call. Starting repair fee is <b style="color:var(--accent)">₱350</b> — final cost depends on parts needed.</p>
+      <div class="price-row">
+        <div class="price-card base">
+          <div class="lbl">Starting repair fee</div>
+          <div class="val">₱350</div>
+          <div class="sub">Diagnosis + basic labor</div>
+        </div>
+        <div class="price-card">
+          <div class="lbl">On-site visit</div>
+          <div class="val">₱350+</div>
+          <div class="sub">Within service area</div>
+        </div>
+        <div class="price-card">
+          <div class="lbl">Parts &amp; upgrades</div>
+          <div class="val">Quoted</div>
+          <div class="sub">After diagnosis</div>
+        </div>
+      </div>
+    </div>
+
+    <form id="bookForm" class="card" novalidate>
+      <h2>📝 Repair request</h2>
+
+      <h3>Your details</h3>
+      <div class="grid2">
+        <div>
+          <label>Full name <span class="req">*</span></label>
+          <input name="name" required placeholder="Juan Dela Cruz">
+        </div>
+        <div>
+          <label>Mobile number <span class="req">*</span></label>
+          <input name="phone" required type="tel" placeholder="09XX XXX XXXX" inputmode="numeric">
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Email (optional)</label>
+          <input name="email" type="email" placeholder="you@email.com">
+        </div>
+        <div>
+          <label>Service area / Barangay <span class="req">*</span></label>
+          <input name="area" required placeholder="Brgy. San Roque, Quezon City">
+        </div>
+      </div>
+      <div>
+        <label>Complete address <span class="req">*</span></label>
+        <input name="address" required placeholder="House #, Street, Landmark">
+      </div>
+
+      <h3>Vendo machine details</h3>
+      <div class="row3">
+        <div>
+          <label>Brand / Model</label>
+          <input name="brand" placeholder="e.g. Generic Piso WiFi 5-slot">
+        </div>
+        <div>
+          <label>Number of slots</label>
+          <select name="slots">
+            <option value="">—</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>8</option><option>10</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label>Age of unit</label>
+          <select name="age">
+            <option value="">—</option>
+            <option>Less than 6 months</option>
+            <option>6 months – 1 year</option>
+            <option>1 – 2 years</option>
+            <option>More than 2 years</option>
+            <option>Not sure</option>
+          </select>
+        </div>
+      </div>
+
+      <h3>What's the problem? <span class="req">*</span></h3>
+      <div class="row3" id="probChecks">
+        <label class="checkbox"><input type="checkbox" name="problem" value="Not accepting coins"><span class="t"><b>Not accepting coins</b><small>Coins drop but no time added</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="Coin slot jammed"><span class="t"><b>Coin slot jammed</b><small>Coins get stuck inside</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="No WiFi / no internet"><span class="t"><b>No WiFi / internet</b><small>Router or SIM issue</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="Slow internet"><span class="t"><b>Slow internet</b><small>Weak signal / throttled</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="Vendo button not working"><span class="t"><b>Vendo button not working</b><small>Physical or sensor issue</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="Timer / minutes wrong"><span class="t"><b>Timer / minutes wrong</b><small>Gives wrong time per peso</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="No power / won't turn on"><span class="t"><b>No power / won't turn on</b><small>Adapter or board</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="Coins dispense without time"><span class="t"><b>Coins dispense without time</b><small>Coins return but no credit</small></span></label>
+        <label class="checkbox"><input type="checkbox" name="problem" value="Other"><span class="t"><b>Other</b><small>Describe below</small></span></label>
+      </div>
+      <label>Describe the problem in detail <span class="req">*</span></label>
+      <textarea name="description" required placeholder="When did it start? What happens when you insert a coin? Any error messages or lights?"></textarea>
+      <div class="hint">The more detail you give, the faster we can fix it.</div>
+
+      <h3>Preferred schedule</h3>
+      <div class="row3">
+        <div>
+          <label>Preferred date <span class="req">*</span></label>
+          <input name="prefDate" type="date" required>
+        </div>
+        <div>
+          <label>Preferred time <span class="req">*</span></label>
+          <select name="prefTime" required>
+            <option value="">— select —</option>
+            <option>8:00 AM – 10:00 AM</option>
+            <option>10:00 AM – 12:00 PM</option>
+            <option>12:00 PM – 2:00 PM</option>
+            <option>2:00 PM – 4:00 PM</option>
+            <option>4:00 PM – 6:00 PM</option>
+          </select>
+        </div>
+        <div>
+          <label>Service type <span class="req">*</span></label>
+          <select name="serviceType" required>
+            <option value="">— select —</option>
+            <option value="On-site (we visit you)">On-site (we visit you)</option>
+            <option value="Drop-off (bring unit to shop)">Drop-off (bring unit to shop)</option>
+          </select>
+        </div>
+      </div>
+      <label class="checkbox" style="margin-top:10px"><input type="checkbox" name="urgent" value="1"><span class="t"><b>Mark as urgent</b><small>Machine is down and losing income — we'll prioritize you</small></span></label>
+
+      <h3>Cost estimate</h3>
+      <div class="summary">
+        <div class="line muted"><span>Starting repair fee</span><span>₱350.00</span></div>
+        <div class="line muted"><span>On-site visit / drop-off</span><span id="estVisit">—</span></div>
+        <div class="line muted"><span>Parts</span><span>Quoted after diagnosis</span></div>
+        <div class="line total"><span>Estimated starting cost</span><span id="estTotal">₱350.00</span></div>
+      </div>
+      <div class="hint">Final price confirmed by the technician after diagnosis. You approve before any extra work.</div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">📤 Submit booking request</button>
+        <button type="reset" class="btn btn-ghost">Clear form</button>
+      </div>
+    </form>
+
+    <div class="foot">By submitting, you agree to be contacted about your repair. The ₱350 starting fee covers diagnosis and basic labor; parts and major repairs are quoted separately.</div>
+  </section>
+
+  <!-- ===== TRACK VIEW ===== -->
+  <section id="view-track" class="hide">
+    <div class="card">
+      <h2>🔎 Track your booking</h2>
+      <p style="color:var(--muted);margin-top:-6px">Enter the reference number you received when you booked.</p>
+      <div class="row3" style="grid-template-columns:2fr 1fr">
+        <div>
+          <label>Reference number</label>
+          <input id="trackRef" placeholder="e.g. VFR-241127-AB12" style="font-family:monospace;text-transform:uppercase">
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="btn btn-primary" id="trackBtn" style="width:100%">Track</button>
+        </div>
+      </div>
+      <div id="trackResult"></div>
+    </div>
+  </section>
+
+  <!-- ===== ADMIN VIEW ===== -->
+  <section id="view-admin" class="hide">
+    <div class="card" id="loginCard">
+      <h2>🔐 Admin login</h2>
+      <p style="color:var(--muted);margin-top:-6px">Default password is <code style="background:var(--panel2);padding:2px 6px;border-radius:6px">vendofix2024</code> — change it after first login.</p>
+      <div class="row3" style="grid-template-columns:2fr 1fr">
+        <div>
+          <label>Password</label>
+          <input id="adminPass" type="password" placeholder="Enter admin password">
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="btn btn-primary" id="loginBtn" style="width:100%">Login</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminPanel" class="hide">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <h2 style="margin:0">📊 Dashboard</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="exportCsv">⬇️ Export CSV</button>
+            <button class="btn btn-ghost btn-sm" id="changePassBtn">🔑 Change password</button>
+            <button class="btn btn-ghost btn-sm" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+        <div class="stats" id="statsBox" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h2>📅 Repair bookings</h2>
+        <div class="table-tools">
+          <input id="search" placeholder="🔍 Search name, ref, phone, area…">
+          <select id="filterStatus">
+            <option value="">All statuses</option>
+            <option>Pending</option><option>Confirmed</option><option>Scheduled</option>
+            <option>In repair</option><option>Completed</option><option>Cancelled</option>
+          </select>
+          <select id="filterPay">
+            <option value="">All payments</option>
+            <option>Unpaid</option><option>Partial</option><option>Paid</option>
+          </select>
+          <select id="sortBy">
+            <option value="createdDesc">Newest first</option>
+            <option value="createdAsc">Oldest first</option>
+            <option value="scheduleAsc">By schedule (soonest)</option>
+            <option value="urgentFirst">Urgent first</option>
+          </select>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ref</th><th>Customer</th><th>Problem</th><th>Schedule</th>
+                <th>Status</th><th>Payment</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bookTbody"></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="empty hide">
+          <div class="big">📭</div>
+          <div>No bookings yet. When a customer submits the form, it shows up here.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== Receipt modal ===== -->
+<div class="modal-bg" id="receiptModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🧾 Booking confirmation</h3>
+      <button id="closeReceipt">✕</button>
+    </div>
+    <div class="receipt" id="receiptBody"></div>
+  </div>
+</div>
+
+<!-- ===== Manage modal ===== -->
+<div class="modal-bg" id="manageModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head">
+      <h3>Manage booking</h3>
+      <button id="closeManage">✕</button>
+    </div>
+    <div id="manageBody" style="padding:18px"></div>
+  </div>
+</div>
+
+<!-- ===== Change password modal ===== -->
+<div class="modal-bg" id="passModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-head"><h3>Change password</h3><button id="closePass">✕</button></div>
+    <div style="padding:18px">
+      <div class="field"><label>New password</label><input id="newPass" type="password"></div>
+      <button class="btn btn-primary" id="savePass" style="width:100%">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =================== Storage =================== */
+const DB_KEY='vendofix_bookings_v1';
+const PASS_KEY='vendofix_pass_v1';
+const ADMIN_DEFAULT='vendofix2024';
+const BASE_FEE=350;
+
+function loadBookings(){
+  try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch{return []}
+}
+function saveBookings(b){localStorage.setItem(DB_KEY,JSON.stringify(b))}
+function getPass(){return localStorage.getItem(PASS_KEY)||ADMIN_DEFAULT}
+function setPass(p){localStorage.setItem(PASS_KEY,p)}
+
+/* =================== Helpers =================== */
+function genRef(){
+  const d=new Date();
+  const ymd=`${String(d.getFullYear()).slice(2)}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const rnd=Math.random().toString(36).slice(2,6).toUpperCase();
+  return `VFR-${ymd}-${rnd}`;
+}
+function money(n){return '₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmtDate(s){if(!s)return '—';const d=new Date(s+'T00:00:00');if(isNaN(d))return s;return d.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'})}
+function fmtDateTime(iso){if(!iso)return '—';const d=new Date(iso);return d.toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function toast(msg,err){const t=document.getElementById('toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='',2600)}
+
+const STATUS_STEPS=['Pending','Confirmed','Scheduled','In repair','Completed','Cancelled'];
+const PAY_STEPS=['Unpaid','Partial','Paid'];
+
+function statusPill(s){const k=s.toLowerCase().replace(/[^a-z]/g,'');return `<span class="pill p-${k}">${esc(s)}</span>`}
+function payPill(p){const k=p.toLowerCase();return `<span class="pill pay-${k}">${esc(p)}</span>`}
+
+/* =================== View switching =================== */
+function switchView(v){
+  document.querySelectorAll('#viewSwitch button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.getElementById('view-book').classList.toggle('hide',v!=='book');
+  document.getElementById('view-track').classList.toggle('hide',v!=='track');
+  document.getElementById('view-admin').classList.toggle('hide',v!=='admin');
+  if(v==='track'){document.getElementById('trackResult').innerHTML=''}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('viewSwitch').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(b)switchView(b.dataset.view);
+});
+
+/* =================== Booking form =================== */
+const bookForm=document.getElementById('bookForm');
+const today=new Date().toISOString().slice(0,10);
+bookForm.prefDate.min=today;
+
+function updateEstimate(){
+  const st=bookForm.serviceType.value;
+  const visit=(st==='On-site (we visit you)')?350:0;
+  document.getElementById('estVisit').textContent=visit?('+'+money(visit)):'Included';
+  document.getElementById('estTotal').textContent=money(BASE_FEE+visit);
+}
+bookForm.serviceType.addEventListener('change',updateEstimate);
+bookForm.addEventListener('reset',()=>setTimeout(updateEstimate,0));
+
+bookForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  const fd=new FormData(bookForm);
+  const problems=fd.getAll('problem');
+  const rec={
+    ref:genRef(),
+    name:(fd.get('name')||'').trim(),
+    phone:(fd.get('phone')||'').trim(),
+    email:(fd.get('email')||'').trim(),
+    area:(fd.get('area')||'').trim(),
+    address:(fd.get('address')||'').trim(),
+    brand:(fd.get('brand')||'').trim(),
+    slots:fd.get('slots')||'',
+    age:fd.get('age')||'',
+    problems,
+    description:(fd.get('description')||'').trim(),
+    prefDate:fd.get('prefDate')||'',
+    prefTime:fd.get('prefTime')||'',
+    serviceType:fd.get('serviceType')||'',
+    urgent:!!fd.get('urgent'),
+    status:'Pending',
+    payment:'Unpaid',
+    baseFee:BASE_FEE,
+    additionalCost:0,
+    amountPaid:0,
+    technician:'',
+    assignedDate:'',
+    assignedTime:'',
+    notes:'',
+    createdAt:new Date().toISOString(),
+    history:[{at:new Date().toISOString(),text:'Booking submitted by customer'}]
+  };
+  if(rec.problems.length===0){toast('Please pick at least one problem',true);return}
+  if(!/^[0-9 +\-]{7,}$/.test(rec.phone)){toast('Please enter a valid mobile number',true);return}
+  const all=loadBookings();
+  all.push(rec);
+  saveBookings(all);
+  showReceipt(rec);
+  bookForm.reset();
+  updateEstimate();
+});
+
+function showReceipt(r){
+  const problems=r.problems.length?r.problems.join(', '):'—';
+  const est=r.baseFee+(r.serviceType.startsWith('On-site')?350:0);
+  document.getElementById('receiptBody').innerHTML=`
+    <div class="rhead"><b>VendoFix Repair</b><div>Piso WiFi Vendo Machine Service</div></div>
+    <div class="rbar">${r.ref}</div>
+    <div class="rline"><span>Date</span><b>${fmtDateTime(r.createdAt)}</b></div>
+    <div class="rline"><span>Customer</span><b>${esc(r.name)}</b></div>
+    <div class="rline"><span>Mobile</span><b>${esc(r.phone)}</b></div>
+    <div class="rline"><span>Address</span><b style="text-align:right;max-width:60%">${esc(r.address)}, ${esc(r.area)}</b></div>
+    <div class="rline"><span>Service type</span><b>${esc(r.serviceType)}</b></div>
+    <div class="rline"><span>Preferred</span><b>${fmtDate(r.prefDate)} · ${esc(r.prefTime)}</b></div>
+    <div class="rline" style="display:block"><b>Problem:</b> ${esc(problems)}</div>
+    <div class="rline muted" style="display:block">${esc(r.description)}</div>
+    <hr style="margin:10px 0;border:none;border-top:1px dashed #999">
+    <div class="rline"><span>Starting repair fee</span><span>${money(r.baseFee)}</span></div>
+    <div class="rline"><span>Estimated total</span><span>${money(est)}</span></div>
+    <div class="rtotal" style="display:flex;justify-content:space-between"><span>Status</span><span>${esc(r.status)}</span></div>
+    <div class="note">Save your reference number. Track your booking anytime under "Track Booking". Final price is confirmed by the technician after diagnosis.</div>
+    <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="window.print()">🖨️ Print / Save as PDF</button>
+  `;
+  document.getElementById('receiptModal').classList.add('show');
+}
+document.getElementById('closeReceipt').onclick=()=>document.getElementById('receiptModal').classList.remove('show');
+
+/* =================== Track view =================== */
+document.getElementById('trackBtn').onclick=()=>{
+  const ref=document.getElementById('trackRef').value.trim().toUpperCase();
+  const box=document.getElementById('trackResult');
+  if(!ref){toast('Enter your reference number',true);return}
+  const r=loadBookings().find(b=>b.ref.toUpperCase()===ref);
+  if(!r){box.innerHTML=`<div class="card" style="margin-top:14px"><div class="empty"><div class="big">❌</div><div>No booking found for <b style="color:var(--txt)">${esc(ref)}</b>. Check the reference number on your receipt.</div></div></div>`;return}
+  const total=r.baseFee+ (r.additionalCost||0);
+  const bal=total-(r.amountPaid||0);
+  const problems=r.problems.length?r.problems.join(', '):'—';
+  const steps=['Pending','Confirmed','Scheduled','In repair','Completed'];
+  const idx=steps.indexOf(r.status);
+  box.innerHTML=`
+    <div class="card" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">Booking ${r.ref}</h2>
+        <div style="display:flex;gap:6px">${statusPill(r.status)}${r.urgent?'<span class="pill p-cancel">URGENT</span>':''}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">
+        ${steps.map((s,i)=>`<div style="flex:1;min-width:90px;text-align:center;padding:8px;border-radius:8px;background:${i<=idx?'rgba(56,189,248,.15)':'var(--panel2)'};border:1px solid var(--line)">
+          <div style="font-size:1.1rem">${i<=idx?'✅':'⚪'}</div><div style="font-size:.76rem;color:${i<=idx?'var(--accent)':'var(--muted)'};font-weight:600">${s}</div></div>`).join('')}
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Customer</label><div style="padding:8px 12px;background:var(--panel2);border-radius:8px">${esc(r.name)} · ${esc(r.phone)}</div></div>
+        <div><label>Service</label><div style="padding:8px 12px;background:var(--panel2);border-radius:8px">${esc(r.serviceType)}</div></div>
+        <div><label>Preferred schedule</label><div style="padding:8px 12px;background:var(--panel2);border-radius:8px">${fmtDate(r.prefDate)} · ${esc(r.prefTime)}</div></div>
+        <div><label>Confirmed schedule</label><div style="padding:8px 12px;background:var(--panel2);border-radius:8px">${r.assignedDate?fmtDate(r.assignedDate)+' · '+esc(r.assignedTime):'Awaiting confirmation'}</div></div>
+        <div><label>Problem</label><div style="padding:8px 12px;background:var(--panel2);border-radius:8px">${esc(problems)}</div></div>
+        <div><label>Technician</label><div style="padding:8px 12px;background:var(--panel2);border-radius:8px">${r.technician?esc(r.technician):'To be assigned'}</div></div>
+      </div>
+      <h3>Payment</h3>
+      <div class="summary">
+        <div class="line"><span>Starting fee</span><span>${money(r.baseFee)}</span></div>
+        <div class="line"><span>Additional / parts</span><span>${money(r.additionalCost||0)}</span></div>
+        <div class="line total"><span>Total due</span><span>${money(total)}</span></div>
+        <div class="line"><span>Amount paid</span><span>${money(r.amountPaid||0)}</span></div>
+        <div class="line" style="font-weight:700;color:${bal>0?'var(--amber)':'var(--green)'}"><span>Balance</span><span>${money(bal)}</span></div>
+        <div style="margin-top:8px">${payPill(r.payment)}</div>
+      </div>
+      ${r.notes?`<div style="margin-top:12px"><label>Notes from technician</label><div style="padding:10px 12px;background:var(--panel2);border-radius:8px;font-size:.86rem">${esc(r.notes)}</div></div>`:''}
+    </div>
+  `;
+};
+document.getElementById('trackRef').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('trackBtn').click()});
+
+/* =================== Admin =================== */
+let isAdmin=false;
+document.getElementById('loginBtn').onclick=()=>{
+  const v=document.getElementById('adminPass').value;
+  if(v===getPass()){
+    isAdmin=true;
+    document.getElementById('loginCard').classList.add('hide');
+    document.getElementById('adminPanel').classList.remove('hide');
+    renderAdmin();
+    toast('Welcome back, admin');
+  }else{toast('Wrong password',true)}
+};
+document.getElementById('adminPass').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginBtn').click()});
+document.getElementById('logoutBtn').onclick=()=>{
+  isAdmin=false;
+  document.getElementById('adminPanel').classList.add('hide');
+  document.getElementById('loginCard').classList.remove('hide');
+  document.getElementById('adminPass').value='';
+};
+
+function computeStats(list){
+  const total=list.length;
+  const byStatus={};list.forEach(b=>byStatus[b.status]=(byStatus[b.status]||0)+1);
+  const revenue=list.reduce((s,b)=>s+(b.amountPaid||0),0);
+  const outstanding=list.filter(b=>b.payment!=='Paid').reduce((s,b)=>s+((b.baseFee+(b.additionalCost||0))-(b.amountPaid||0)),0);
+  const todayStr=new Date().toISOString().slice(0,10);
+  const today=list.filter(b=>(b.assignedDate||b.prefDate)===todayStr).length;
+  return {total,byStatus,revenue,outstanding,today};
+}
+function renderAdmin(){
+  const list=filterSort();
+  const s=computeStats(loadBookings());
+  document.getElementById('statsBox').innerHTML=`
+    <div class="stat"><div class="lbl">Total bookings</div><div class="val">${s.total}</div><div class="delta">${s.byStatus['Completed']||0} completed</div></div>
+    <div class="stat"><div class="lbl">Active / in repair</div><div class="val">${(s.byStatus['In repair']||0)+(s.byStatus['Scheduled']||0)+(s.byStatus['Confirmed']||0)+(s.byStatus['Pending']||0)}</div><div class="delta">${s.byStatus['Pending']||0} pending confirmation</div></div>
+    <div class="stat"><div class="lbl">Collected</div><div class="val" style="color:var(--green)">${money(s.revenue)}</div><div class="delta">All-time payments</div></div>
+    <div class="stat"><div class="lbl">Outstanding</div><div class="val" style="color:var(--amber)">${money(s.outstanding)}</div><div class="delta">Unpaid balances</div></div>
+  `;
+  const tb=document.getElementById('bookTbody');
+  const empty=document.getElementById('emptyState');
+  if(!list.length){tb.innerHTML='';empty.classList.remove('hide');return}
+  empty.classList.add('hide');
+  tb.innerHTML=list.map(r=>{
+    const total=r.baseFee+(r.additionalCost||0);
+    const bal=total-(r.amountPaid||0);
+    return `<tr>
+      <td><div class="ref">${r.ref}</div><div class="sub">${fmtDateTime(r.createdAt)}</div>${r.urgent?'<span class="pill p-cancel" style="margin-top:4px">URGENT</span>':''}</td>
+      <td><b>${esc(r.name)}</b><div class="sub">${esc(r.phone)}</div><div class="sub">${esc(r.area)}</div></td>
+      <td><div>${esc((r.problems||[]).join(', ')||'—')}</div><div class="sub">${esc((r.description||'').slice(0,60))}${r.description&&r.description.length>60?'…':''}</div></td>
+      <td><div>${fmtDate(r.assignedDate||r.prefDate)}</div><div class="sub">${esc(r.assignedTime||r.prefTime)}</div><div class="sub">${esc(r.serviceType)}</div></td>
+      <td>${statusPill(r.status)}</td>
+      <td>${payPill(r.payment)}<div class="sub">Bal ${money(bal)}</div></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openManage('${r.ref}')">Manage</button></td>
+    </tr>`;
+  }).join('');
+}
+function filterSort(){
+  let list=loadBookings();
+  const q=(document.getElementById('search').value||'').toLowerCase().trim();
+  const fs=document.getElementById('filterStatus').value;
+  const fp=document.getElementById('filterPay').value;
+  const sb=document.getElementById('sortBy').value;
+  if(q)list=list.filter(r=>[r.ref,r.name,r.phone,r.area,r.address,r.technician,(r.problems||[]).join(' '),r.description].join(' ').toLowerCase().includes(q));
+  if(fs)list=list.filter(r=>r.status===fs);
+  if(fp)list=list.filter(r=>r.payment===fp);
+  list.sort((a,b)=>{
+    if(sb==='createdDesc')return b.createdAt.localeCompare(a.createdAt);
+    if(sb==='createdAsc')return a.createdAt.localeCompare(b.createdAt);
+    if(sb==='scheduleAsc')return (a.assignedDate||a.prefDate||'').localeCompare(b.assignedDate||b.prefDate||'');
+    if(sb==='urgentFirst')return (b.urgent?1:0)-(a.urgent?1:0)||b.createdAt.localeCompare(a.createdAt);
+    return 0;
+  });
+  return list;
+}
+['search','filterStatus','filterPay','sortBy'].forEach(id=>document.getElementById(id).addEventListener('input',renderAdmin));
+
+/* ----- Manage modal ----- */
+let currentRef=null;
+function openManage(ref){
+  currentRef=ref;
+  const r=loadBookings().find(b=>b.ref===ref);
+  if(!r)return;
+  const total=r.baseFee+(r.additionalCost||0);
+  const bal=total-(r.amountPaid||0);
+  document.getElementById('manageBody').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div><b style="font-family:monospace;color:var(--accent);font-size:1.05rem">${r.ref}</b><div style="color:#555;font-size:.8rem">Booked ${fmtDateTime(r.createdAt)}</div></div>
+      ${r.urgent?'<span class="pill p-cancel">URGENT</span>':''}
+    </div>
+
+    <div class="field"><label>Customer</label><div style="background:#f1f5f9;padding:8px 10px;border-radius:8px;color:#111">${esc(r.name)} · ${esc(r.phone)}${r.email?' · '+esc(r.email):''}</div></div>
+    <div class="field"><label>Address</label><div style="background:#f1f5f9;padding:8px 10px;border-radius:8px;color:#111">${esc(r.address)}, ${esc(r.area)}</div></div>
+    <div class="field"><label>Vendo details</label><div style="background:#f1f5f9;padding:8px 10px;border-radius:8px;color:#111">${esc(r.brand||'—')}${r.slots?' · '+esc(r.slots)+' slots':''}${r.age?' · '+esc(r.age):''}</div></div>
+    <div class="field"><label>Problem</label><div style="background:#f1f5f9;padding:8px 10px;border-radius:8px;color:#111">${esc((r.problems||[]).join(', ')||'—')}<br><span style="color:#555;font-size:.85rem">${esc(r.description)}</span></div></div>
+
+    <label style="color:#555">Set status</label>
+    <div class="step-list" id="statusList">
+      ${STATUS_STEPS.map(s=>`<button data-s="${s}" class="${r.status===s?'active':''}">${s}</button>`).join('')}
+    </div>
+
+    <div class="grid2">
+      <div class="field"><label style="color:#555">Assigned date</label><input id="mDate" type="date" value="${r.assignedDate||r.prefDate||''}"></div>
+      <div class="field"><label style="color:#555">Assigned time</label>
+        <select id="mTime">
+          <option value="">—</option>
+          ${['8:00 AM – 10:00 AM','10:00 AM – 12:00 PM','12:00 PM – 2:00 PM','2:00 PM – 4:00 PM','4:00 PM – 6:00 PM'].map(t=>`<option ${r.assignedTime===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field"><label style="color:#555">Technician assigned</label><input id="mTech" value="${esc(r.technician||'')}" placeholder="e.g. Kuya Ramil"></div>
+
+    <hr style="border:none;border-top:1px solid #e5e7eb;margin:14px 0">
+    <label style="color:#555">Payment</label>
+    <div class="step-list" id="payList">${PAY_STEPS.map(p=>`<button data-p="${p}" class="${r.payment===p?'active':''}">${p}</button>`).join('')}</div>
+    <div class="grid2">
+      <div class="field"><label style="color:#555">Starting fee (₱)</label><input id="mBase" type="number" min="0" step="1" value="${r.baseFee}"></div>
+      <div class="field"><label style="color:#555">Additional / parts (₱)</label><input id="mAdd" type="number" min="0" step="1" value="${r.additionalCost||0}"></div>
+    </div>
+    <div class="field"><label style="color:#555">Amount paid (₱)</label><input id="mPaid" type="number" min="0" step="1" value="${r.amountPaid||0}"></div>
+    <div id="paySummary" style="background:#f1f5f9;padding:10px;border-radius:8px;color:#111;margin-bottom:10px"></div>
+
+    <div class="field"><label style="color:#555">Notes to customer (shown in tracking)</label><textarea id="mNotes" style="min-height:60px">${esc(r.notes||'')}</textarea></div>
+
+    <details>
+      <summary>Activity log</summary>
+      <div style="font-size:.82rem;color:#555">
+        ${(r.history||[]).slice().reverse().map(h=>`<div style="padding:4px 0;border-bottom:1px solid #eee"><b>${fmtDateTime(h.at)}</b> — ${esc(h.text)}</div>`).join('')||'No activity yet'}
+      </div>
+    </details>
+
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="saveManage" style="flex:1;min-width:140px">💾 Save changes</button>
+      <button class="btn btn-ghost" id="printManage">🖨️ Print</button>
+      <button class="btn btn-danger" id="delManage">🗑️ Delete</button>
+    </div>
+  `;
+  // wire up
+  const body=document.getElementById('manageBody');
+  body.querySelectorAll('#statusList button').forEach(b=>b.onclick=()=>{
+    body.querySelectorAll('#statusList button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+  });
+  body.querySelectorAll('#payList button').forEach(b=>b.onclick=()=>{
+    body.querySelectorAll('#payList button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+  });
+  const updPay=()=>{
+    const total=(+body.querySelector('#mBase').value||0)+(+body.querySelector('#mAdd').value||0);
+    const paid=+body.querySelector('#mPaid').value||0;
+    body.querySelector('#paySummary').innerHTML=`<div style="display:flex;justify-content:space-between"><span>Total</span><b>${money(total)}</b></div><div style="display:flex;justify-content:space-between"><span>Paid</span><b>${money(paid)}</b></div><div style="display:flex;justify-content:space-between;color:${total-paid>0?'#b45309':'#15803d'}"><span>Balance</span><b>${money(total-paid)}</b></div>`;
+  };
+  ['mBase','mAdd','mPaid'].forEach(id=>body.querySelector('#'+id).addEventListener('input',updPay));
+  updPay();
+
+  body.querySelector('#saveManage').onclick=()=>{
+    const all=loadBookings();
+    const i=all.findIndex(b=>b.ref===currentRef);
+    if(i<0)return;
+    const old=all[i];
+    const newStatus=body.querySelector('#statusList button.active').dataset.s;
+    const newPay=body.querySelector('#payList button.active').dataset.p;
+    const changes=[];
+    if(newStatus!==old.status)changes.push(`Status: ${old.status} → ${newStatus}`);
+    if(newPay!==old.payment)changes.push(`Payment: ${old.payment} → ${newPay}`);
+    const newDate=body.querySelector('#mDate').value;
+    const newTime=body.querySelector('#mTime').value;
+    if(newDate!==old.assignedDate)changes.push(`Date set to ${fmtDate(newDate)}`);
+    if(newTime!==old.assignedTime)changes.push(`Time set to ${newTime}`);
+    const newTech=body.querySelector('#mTech').value.trim();
+    if(newTech!==old.technician)changes.push(newTech?`Technician: ${newTech}`:'Technician cleared');
+    const newAdd=+body.querySelector('#mAdd').value||0;
+    const newPaid=+body.querySelector('#mPaid').value||0;
+    if(newAdd!==(old.additionalCost||0))changes.push(`Additional cost: ${money(newAdd)}`);
+    if(newPaid!==(old.amountPaid||0))changes.push(`Payment received: ${money(newPaid)}`);
+    const newNotes=body.querySelector('#mNotes').value.trim();
+    if(newNotes!==old.notes)changes.push('Notes updated');
+    all[i]={...old,
+      status:newStatus,payment:newPay,
+      assignedDate:newDate,assignedTime:newTime,technician:newTech,
+      baseFee:+body.querySelector('#mBase').value||0,
+      additionalCost:newAdd,amountPaid:newPaid,notes:newNotes,
+      history:[...(old.history||[]),...(changes.length?[{at:new Date().toISOString(),text:changes.join('; ')}]:[])]
+    };
+    saveBookings(all);
+    renderAdmin();
+    document.getElementById('manageModal').classList.remove('show');
+    toast('Booking updated');
+  };
+  body.querySelector('#delManage').onclick=()=>{
+    if(!confirm('Delete this booking permanently?'))return;
+    const all=loadBookings().filter(b=>b.ref!==currentRef);
+    saveBookings(all);
+    renderAdmin();
+    document.getElementById('manageModal').classList.remove('show');
+    toast('Booking deleted');
+  };
+  body.querySelector('#printManage').onclick=()=>{
+    const r=loadBookings().find(b=>b.ref===currentRef);
+    if(r)showReceipt(r);
+    document.getElementById('manageModal').classList.remove('show');
+  };
+  document.getElementById('manageModal').classList.add('show');
+}
+document.getElementById('closeManage').onclick=()=>document.getElementById('manageModal').classList.remove('show');
+window.openManage=openManage;
+
+/* ----- CSV export ----- */
+document.getElementById('exportCsv').onclick=()=>{
+  const list=loadBookings();
+  if(!list.length){toast('No bookings to export',true);return}
+  const head=['Ref','Created','Name','Phone','Email','Area','Address','Brand','Slots','Age','Problems','Description','Preferred Date','Preferred Time','Service Type','Urgent','Status','Assigned Date','Assigned Time','Technician','Base Fee','Additional','Total','Paid','Balance','Payment','Notes'];
+  const rows=list.map(r=>{
+    const total=(r.baseFee||0)+(r.additionalCost||0);const bal=total-(r.amountPaid||0);
+    return [r.ref,r.createdAt,r.name,r.phone,r.email,r.area,r.address,r.brand,r.slots,r.age,(r.problems||[]).join(' | '),r.description,r.prefDate,r.prefTime,r.serviceType,r.urgent?'Yes':'No',r.status,r.assignedDate,r.assignedTime,r.technician,r.baseFee,r.additionalCost,total,r.amountPaid,bal,r.payment,r.notes];
+  });
+  const csv=[head,...rows].map(row=>row.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`vendofix-bookings-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  URL.revokeObjectURL(url);
+  toast('CSV exported');
+};
+
+/* ----- Change password ----- */
+document.getElementById('changePassBtn').onclick=()=>{document.getElementById('passModal').classList.add('show');document.getElementById('newPass').value=''};
+document.getElementById('closePass').onclick=()=>document.getElementById('passModal').classList.remove('show');
+document.getElementById('savePass').onclick=()=>{
+  const v=document.getElementById('newPass').value.trim();
+  if(v.length<6){toast('Password must be at least 6 chars',true);return}
+  setPass(v);
+  document.getElementById('passModal').classList.remove('show');
+  toast('Password changed');
+};
+
+/* close modals on bg click */
+[receiptModal,manageModal,passModal].forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+
+/* init */
+updateEstimate();
+</script>
+</body>
+</html>
